@@ -88,6 +88,26 @@ details{font-size:13.5px;color:var(--soft);line-height:1.5}
 details summary{cursor:pointer;color:var(--text);font-weight:600}
 details ol{padding-left:18px;margin:6px 0}
 .kbd{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:12px;color:var(--text)}
+.banner{margin:0 clamp(14px,2vw,26px) 12px;background:rgba(61,220,132,.1);border:1px solid rgba(61,220,132,.45);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45}
+.banner[hidden]{display:none}
+.banner b{color:var(--green)}
+.two{display:grid;grid-template-columns:1fr 100px;gap:8px}
+.two input{width:100%;min-width:0}
+.btn.test{background:var(--green);color:#10261A;border-color:var(--green)}
+.btn.test:hover{background:#62E79D}
+.msg{font-size:13px;margin-top:8px;min-height:1.1em;color:var(--red)}
+.proto table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px}
+.proto th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);font-weight:600;text-align:left;padding:4px 4px;border-bottom:1px solid var(--line)}
+.proto td{padding:6px 4px 2px;font-family:var(--mono);font-size:13px}
+.proto td:first-child{font-family:var(--sans);font-weight:600}
+.proto tr.sub td{font-family:var(--sans);font-size:11.5px;color:var(--soft);padding:0 4px 6px;border-bottom:1px dashed var(--line);font-weight:400}
+.proto .best{color:var(--yellow)}
+.proto .gain{margin-top:10px;font-size:13.5px}
+.proto .gain b{font-family:var(--head);font-size:18px;color:var(--green)}
+.code{font-family:var(--mono);font-size:15px;letter-spacing:.08em;color:var(--text);background:var(--panel2);border-radius:5px;padding:1px 7px}
+.frozen{background:var(--panel2);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.frozen h4{margin:0 0 4px;font-size:13px}
+.ok{color:var(--green)} .bad{color:var(--red)}
 </style>
 </head>
 <body>
@@ -95,6 +115,7 @@ details ol{padding-left:18px;margin:6px 0}
   <h1>Závody s <span>AI</span></h1>
   <p>Natrénuj v Teachable Machine model na gesta, nahraj ho sem a řiď auto přes webkameru.</p>
 </header>
+<div class="banner" id="embedBanner" hidden></div>
 
 <main class="layout">
   <section>
@@ -105,11 +126,12 @@ details ol{padding-left:18px;margin:6px 0}
     <details class="box" style="margin-top:12px">
       <summary>Jak dostat model z Teachable Machine do hry</summary>
       <ol>
-        <li>V Teachable Machine vytvoř <b>Obrazový projekt</b> (gesta dlaní: dlaň, pěst, naklonění ruky) nebo <b>Pózový projekt</b> (gesta celých paží – pózový model nevidí prsty).</li>
-        <li>Udělej třídy, např. <b>Plyn</b>, <b>Brzda</b>, <b>Doleva</b>, <b>Doprava</b> a hlavně <b>Nic</b> (normální sed). Bez třídy „Nic“ auto pořád něco dělá.</li>
+        <li>V Teachable Machine vytvoř <b>Pózový projekt</b> (náklon celým tělem vsedě, jako v autě v zatáčce) nebo <b>Obrazový projekt</b> (kartičky s velkými šipkami nebo ruka hodně blízko kamery).</li>
+        <li>Stačí 3 třídy: <b>Rovně</b>, <b>Doleva</b>, <b>Doprava</b> – hra pak sama zapne automatický plyn. Kdo chce, přidá <b>Brzdu</b>. Čím méně a čím odlišnějších tříd, tím líp to jede.</li>
         <li>Klikni na <b>Exportovat model</b> → záložka <b>Tensorflow.js</b> → <b>Download</b> → <b>Download my model</b>. Stáhne se ZIP.</li>
         <li>ZIP přetáhni sem doprava do kroku 1 (rozbalovat ho nemusíš). Nebo zvol <b>Upload (shareable link)</b> a vlož sem odkaz.</li>
         <li>Povol kameru a v kroku 2 zkontroluj, že každá třída má správnou akci.</li>
+        <li>Na zkoušku jezdi <b>Start – gesta</b>. Na známku jeď <b>Testovou jízdu</b>: lehká trať, min. jistota zamčená na 60 %, výsledek se zapíše do protokolu (krok 4).</li>
       </ol>
       Ovládání na klávesnici: <span class="kbd">↑</span> plyn, <span class="kbd">↓</span> brzda, <span class="kbd">←</span> <span class="kbd">→</span> zatáčení. <span class="kbd">Esc</span> ukončí jízdu.
     </details>
@@ -150,18 +172,30 @@ details ol{padding-left:18px;margin:6px 0}
 
     <div class="box">
       <h3><span class="num">3</span> Závod</h3>
-      <label class="field">Jméno skupiny<input id="team" type="text" maxlength="30" placeholder="např. Turbo Bažanti" autocomplete="off"></label>
-      <label class="field">Trať
+      <div class="two">
+        <label class="field">Jméno týmu<input id="team" type="text" maxlength="30" placeholder="např. Turbo Bažanti" autocomplete="off"></label>
+        <label class="field">Třída<input id="cls" type="text" maxlength="12" placeholder="např. 9. A" autocomplete="off"></label>
+      </div>
+      <label class="field">Kdo v týmu makal (jména a příjmení)<input id="members" type="text" maxlength="160" placeholder="např. Adam Novák, Bára Malá, Cyril Dvořák" autocomplete="off"></label>
+      <label class="field">Trať (pro trénink)
         <select id="track"><option value="easy">Lehká – mírné zatáčky, málo aut</option><option value="hard">Těžší – ostré zatáčky, víc aut</option></select>
       </label>
       <div class="btns">
         <button class="btn go" id="startG" disabled>Start – gesta</button>
-        <button class="btn" id="startK">Start – klávesnice</button>
+        <button class="btn test" id="startT" disabled>Testová jízda</button>
+        <button class="btn" id="startK">Klávesnice</button>
       </div>
+      <div class="msg" id="raceMsg"></div>
       <div class="board">
         <h4><span>Nejlepší časy na tomhle PC</span><button class="linkbtn" id="clearBoard">smazat</button></h4>
         <ol id="board"></ol>
       </div>
+    </div>
+
+    <div class="box proto">
+      <h3><span class="num">4</span> Protokol testových jízd</h3>
+      <div id="frozen"></div>
+      <div id="proto"></div>
     </div>
   </aside>
 </main>
@@ -170,6 +204,8 @@ details ol{padding-left:18px;margin:6px 0}
 <script>
 (function(){
 'use strict';
+/* zdrojový kód stránky (pro export hry s modelem) – zachytit dřív, než JS cokoli změní */
+const PAGE_SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -197,8 +233,8 @@ function guessAction(name){
   const n=fold(name);
   const has=(...w)=>w.some(x=>n.includes(x));
   const L=has('vlevo','doleva','levo','left','leva'), R=has('vpravo','doprava','pravo','right','prava');
-  const G=has('plyn','gas','jed','vpred','rovne','go','zrychl','dlan');
-  if(has('nic','neutral','pozadi','klid','none','prazdn','nothing','background','sed')) return 'nic';
+  const G=has('plyn','gas','jed','vpred','go','zrychl','dlan');
+  if(has('nic','neutral','pozadi','klid','none','prazdn','nothing','background','sed','rovne','straight','stred')) return 'nic';
   if(has('brzd','stop','pest','zastav','brake')) return 'brzda';
   if(G&&L) return 'plyn_vlevo';
   if(G&&R) return 'plyn_vpravo';
@@ -210,7 +246,8 @@ function guessAction(name){
 
 /* ============ Model a kamera ============ */
 const ai={lib:null,type:null,model:null,labels:[],map:[],webcam:null,busy:false,smooth:[],top:-1,conf:0,action:'nic',
-  thr:0.6,autoGas:false,stats:null,lastPose:null};
+  thr:0.6,autoGas:false,stats:null,lastPose:null,src:null,id:'',sure:null};
+const TEST_THR=0.6, HOLD_MS=300;
 const camCtx=$('#camCanvas').getContext('2d');
 
 function setStatus(msg,cls){const s=$('#status');s.textContent=msg;s.className='status '+(cls||'');}
@@ -232,8 +269,22 @@ async function readModelFiles(fileList){
     model=files.find(f=>/^model\.json$/i.test(f.name)); weights=files.find(f=>/\.bin$/i.test(f.name)); meta=files.find(f=>/^metadata\.json$/i.test(f.name));
     if(!model||!weights||!meta) throw new Error('Potřebuju všechny 3 soubory najednou (model.json, metadata.json, weights.bin) – nebo rovnou celý ZIP.');
   }
-  const metaJson=JSON.parse(await meta.text());
-  return {model,weights,meta,metaJson};
+  const metaText=await meta.text();
+  const metaJson=JSON.parse(metaText);
+  const src={modelText:await model.text(),metaText,wName:weights.name,wBuf:await weights.arrayBuffer()};
+  return {model,weights,meta,metaJson,src};
+}
+/* z uložených dat (src) udělá soubory pro loadFromFiles */
+function srcToFiles(src){
+  return [new File([src.modelText],'model.json',{type:'application/json'}),
+    new File([src.wBuf],src.wName,{type:'application/octet-stream'}),
+    new File([src.metaText],'metadata.json',{type:'application/json'})];
+}
+function fnv(str,seed){let h=(2166136261^seed)>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
+function modelIdOf(src,labels){
+  let h=2166136261>>>0;const b=new Uint8Array(src?src.wBuf:new ArrayBuffer(0));
+  for(let i=0;i<b.length;i++){h^=b[i];h=Math.imul(h,16777619)>>>0;}
+  return (h^fnv(labels.join('|'),7)).toString(16).padStart(8,'0');
 }
 function detectType(meta){
   if(!meta||!Array.isArray(meta.labels)) throw new Error('Tohle nevypadá jako obrazový ani pózový model z Teachable Machine.');
@@ -241,21 +292,27 @@ function detectType(meta){
   if((meta.modelSettings&&meta.modelSettings.posenet)||/pose/i.test(meta.packageName||'')) return 'pose';
   return 'image';
 }
-async function useModel(type,loader){
+async function useModel(type,src,opts){
+  opts=opts||{};
   setStatus('Načítám knihovnu a model…','busy');
   await loadScript(LIB[type]);
   const lib=type==='pose'?window.tmPose:window.tmImage;
-  const model=await loader(lib);
-  ai.lib=lib; ai.type=type; ai.model=model;
+  const model=await lib.loadFromFiles(...srcToFiles(src));
+  ai.lib=lib; ai.type=type; ai.model=model; ai.src=src;
   ai.labels=model.getClassLabels();
+  ai.id=modelIdOf(src,ai.labels);
   ai.map=ai.labels.map(guessAction);
-  ai.smooth=ai.labels.map(()=>0);
+  if(Array.isArray(opts.map)&&opts.map.length===ai.labels.length&&opts.map.every(a=>ACTION_LABEL[a])) ai.map=opts.map.slice();
+  ai.smooth=ai.labels.map(()=>0); ai.sure=null;
+  const auto=typeof opts.autoGas==='boolean'?opts.autoGas:!ai.map.some(a=>a.startsWith('plyn'));
+  ai.autoGas=auto; $('#autoGas').checked=auto;
   renderClasses();
   setStatus(`Načteno: ${type==='pose'?'pózový':'obrazový'} model, ${ai.labels.length} ${ai.labels.length<5?'třídy':'tříd'}. Zapínám kameru…`,'ok');
   await startWebcam();
-  setStatus(`Hotovo: ${type==='pose'?'pózový':'obrazový'} model, ${ai.labels.length} ${ai.labels.length<5?'třídy':'tříd'}. Zkontroluj akce v kroku 2.`,'ok');
-  $('#startG').disabled=false;
+  $('#startG').disabled=false; $('#startT').disabled=false;
   checkMapping();
+  renderProto();
+  if(game.state==='idle') showIdle();
 }
 async function startWebcam(){
   if(ai.webcam&&ai.webcamLib===ai.lib) return;
@@ -278,7 +335,7 @@ async function onFiles(list){
     setStatus('Čtu soubory…','busy');
     const f=await readModelFiles(list);
     const type=detectType(f.metaJson);
-    await useModel(type,lib=>lib.loadFromFiles(f.model,f.weights,f.meta));
+    await useModel(type,f.src);
   }catch(e){console.error(e);setStatus(niceError(e,'file'),'err');}
 }
 function niceError(e,src){
@@ -296,9 +353,15 @@ async function onUrl(){
   try{
     setStatus('Stahuju model…','busy');
     const r=await fetch(u+'metadata.json'); if(!r.ok) throw new Error('Na tomhle odkazu žádný model není (zkontroluj, že jsi ho v Teachable Machine opravdu nahrál/a).');
-    const meta=await r.json();
-    const type=detectType(meta);
-    await useModel(type,lib=>lib.load(u+'model.json',u+'metadata.json'));
+    const metaText=await r.text();
+    const type=detectType(JSON.parse(metaText));
+    const rm=await fetch(u+'model.json'); if(!rm.ok) throw new Error('Na odkazu chybí model.json.');
+    const modelText=await rm.text();
+    const man=JSON.parse(modelText).weightsManifest||[];
+    const paths=[].concat(...man.map(g=>g.paths||[]));
+    if(paths.length!==1) throw new Error('Tenhle model má neobvyklý formát vah – stáhni ho z Teachable Machine jako ZIP a nahraj ten.');
+    const rw=await fetch(u+paths[0]); if(!rw.ok) throw new Error('Nepodařilo se stáhnout váhy modelu (weights.bin).');
+    await useModel(type,{modelText,metaText,wName:paths[0].split('/').pop(),wBuf:await rw.arrayBuffer()});
   }catch(e){console.error(e);setStatus(niceError(e,'url'),'err');}
 }
 
@@ -362,6 +425,7 @@ function handlePreds(preds){
   ai.conf=ai.smooth[top];
   ai.top=ai.conf>=ai.thr?top:-1;
   ai.action=ai.top>=0?ai.map[ai.top]:'nic';
+  if(ai.top>=0) ai.sure={action:ai.action,conf:ai.conf,t:performance.now()};
   for(let i=0;i<p.length;i++){
     const b=document.getElementById('bar'+i); if(!b) continue;
     b.firstElementChild.style.width=Math.round(ai.smooth[i]*100)+'%';
@@ -459,7 +523,7 @@ function drawSegment(x1,y1,w1,x2,y2,w2,c,isLight){
   }
 }
 
-const game={state:'idle',mode:'klávesnice',pos:0,x:0,speed:0,time:0,crashes:0,offTime:0,countdown:0,crashT:0,skyX:0,keys:{},flash:0,team:'',track:'easy'};
+const game={state:'idle',mode:'klávesnice',pos:0,x:0,speed:0,time:0,crashes:0,offTime:0,countdown:0,crashT:0,skyX:0,keys:{},flash:0,team:'',track:'easy',steer:0,test:false};
 
 function drawBackground(){
   const g=ctx.createLinearGradient(0,0,0,H/2);g.addColorStop(0,'#3E8FD8');g.addColorStop(1,'#BFE3F7');
@@ -522,6 +586,7 @@ function drawHUD(){
   ctx.fillStyle='rgba(10,12,16,.6)';ctx.fillRect(0,0,W,46);
   ctx.fillStyle='#fff';ctx.font="700 26px 'Chakra Petch',sans-serif";ctx.textAlign='left';ctx.fillText('⏱ '+fmtTime(game.time),16,8);
   ctx.textAlign='right';ctx.fillText(Math.round(game.speed/MAX_SPEED*180)+' km/h',W-16,8);
+  if(game.test){ctx.fillStyle='#3DDC84';ctx.fillRect(150,11,78,24);ctx.fillStyle='#10261A';ctx.font="700 15px 'Chakra Petch',sans-serif";ctx.textAlign='center';ctx.fillText('TEST',189,15);}
   const pw=300,px=W/2-pw/2,prog=Math.min(1,(game.pos+PLAYER_Z)/finishZ);
   ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(px,18,pw,10);ctx.fillStyle='#FFC93C';ctx.fillRect(px,18,pw*prog,10);
   ctx.fillStyle='#fff';ctx.font="600 13px 'IBM Plex Sans',sans-serif";ctx.textAlign='center';ctx.fillText(Math.round(prog*100)+' % trati · nárazy: '+game.crashes,W/2,30);
@@ -538,7 +603,7 @@ function drawHUD(){
     const n=Math.ceil(game.countdown);
     ctx.fillStyle='rgba(10,12,16,.35)';ctx.fillRect(0,0,W,H);
     ctx.fillStyle='#FFC93C';ctx.font="700 140px 'Chakra Petch',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n>0?n:'JEĎ!',W/2,H/2-40);
-    if(game.mode==='gesta'){ctx.fillStyle='#fff';ctx.font="600 20px 'IBM Plex Sans',sans-serif";ctx.fillText('Připrav ruce před kameru',W/2,H/2+50);}
+    if(game.mode==='gesta'){ctx.fillStyle='#fff';ctx.font="600 20px 'IBM Plex Sans',sans-serif";ctx.fillText(game.test?'Testová jízda – min. jistota 60 %, výsledek jde do protokolu':'Připrav se před kameru',W/2,H/2+50);}
   }
 }
 function render(){
@@ -570,12 +635,19 @@ function render(){
 }
 
 function controls(){
-  if(game.mode==='klávesnice'){const k=game.keys;return {gas:!!(k.ArrowUp||k.KeyW),brake:!!(k.ArrowDown||k.KeyS),left:!!(k.ArrowLeft||k.KeyA),right:!!(k.ArrowRight||k.KeyD)};}
-  const a=ai.action, c={gas:false,brake:false,left:false,right:false};
+  if(game.mode==='klávesnice'){const k=game.keys;const L=!!(k.ArrowLeft||k.KeyA),R=!!(k.ArrowRight||k.KeyD);return {gas:!!(k.ArrowUp||k.KeyW),brake:!!(k.ArrowDown||k.KeyS),steer:(R?1:0)-(L?1:0)};}
+  // gesta: když model na chvilku zaváhá, podrží se poslední jistá akce (HOLD_MS)
+  let a='nic',conf=0;
+  if(ai.top>=0){a=ai.action;conf=ai.conf;}
+  else if(ai.sure&&performance.now()-ai.sure.t<HOLD_MS){a=ai.sure.action;conf=ai.sure.conf;}
+  // síla zatáčení podle jistoty: na prahu 60 % síly, při 95 % naplno
+  const k=Math.max(0,Math.min(1,(conf-ai.thr)/Math.max(0.05,0.95-ai.thr)));
+  const str=0.6+0.4*k;
+  const c={gas:false,brake:false,steer:0};
   if(a==='plyn') c.gas=true;
   if(a==='brzda') c.brake=true;
-  if(a==='vlevo'||a==='plyn_vlevo') c.left=true;
-  if(a==='vpravo'||a==='plyn_vpravo') c.right=true;
+  if(a==='vlevo'||a==='plyn_vlevo') c.steer=-str;
+  if(a==='vpravo'||a==='plyn_vpravo') c.steer=str;
   if(a==='plyn_vlevo'||a==='plyn_vpravo') c.gas=true;
   if(ai.autoGas&&!c.brake) c.gas=true;
   return c;
@@ -589,8 +661,8 @@ function update(dt){
   const c=controls();
   const sp=game.speed/MAX_SPEED, steerAmt=dt*2.1*sp;
   const playerSeg=segAt(game.pos+PLAYER_Z);
-  if(c.left){game.x-=steerAmt;} if(c.right){game.x+=steerAmt;}
-  game.steer=(c.right?1:0)-(c.left?1:0);
+  game.steer+=(c.steer-game.steer)*Math.min(1,dt*10);   // volant se natáčí plynule, ne skokem
+  game.x+=steerAmt*game.steer;
   game.x-=steerAmt*sp*playerSeg.curve*CENTRIF;
   game.skyX+=playerSeg.curve*sp*dt*120;
   if(c.gas) game.speed+=ACCEL*dt; else if(c.brake) game.speed+=BRAKE*dt; else game.speed+=DECEL*dt;
@@ -628,29 +700,53 @@ function frame(now){
 const ov=$('#overlay');
 function showOverlay(html){ov.innerHTML=html;ov.hidden=false;}
 function hideOverlay(){ov.hidden=true;ov.innerHTML='';}
-function startRace(mode){
+function raceMsg(t){$('#raceMsg').textContent=t||'';}
+function startRace(mode,test){
+  test=!!test&&mode==='gesta';
+  if(test){
+    const miss=[];
+    if(!ai.model) miss.push('nahraj model');
+    if(!$('#team').value.trim()) miss.push('napiš jméno týmu');
+    if(!$('#cls').value.trim()) miss.push('napiš třídu');
+    if(!$('#members').value.trim()) miss.push('napiš, kdo je v týmu');
+    if(miss.length){raceMsg('Na testovou jízdu ještě: '+miss.join(', ')+'.');return;}
+  }
+  if(mode==='gesta'&&!ai.model){raceMsg('Nejdřív nahraj model (krok 1).');return;}
+  raceMsg('');
+  restoreThr();
   game.team=$('#team').value.trim()||'Bez jména';
-  game.track=$('#track').value;
+  game.cls=$('#cls').value.trim();
+  game.track=test?'easy':$('#track').value;
   buildTrack(game.track);
-  Object.assign(game,{mode,state:'countdown',countdown:3,pos:0,x:0,speed:0,time:0,crashes:0,offTime:0,flash:0,crashT:0,steer:0});
+  Object.assign(game,{mode,test,state:'countdown',countdown:3,pos:0,x:0,speed:0,time:0,crashes:0,offTime:0,flash:0,crashT:0,steer:0});
+  if(test){ai.thrUser=ai.thr;ai.thr=TEST_THR;$('#thr').disabled=true;$('#thrVal').textContent=Math.round(TEST_THR*100)+' % (test)';}
   ai.stats={total:0,unsure:0,act:{}};
   hideOverlay();
   if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
   const top=$('.stage').getBoundingClientRect().top;
   if(top<0||top>120) window.scrollTo({top:Math.max(0,window.scrollY+top-10),behavior:'smooth'});
 }
+function restoreThr(){
+  if(ai.thrUser!=null){ai.thr=ai.thrUser;ai.thrUser=null;}
+  $('#thr').disabled=false;$('#thrVal').textContent=Math.round(ai.thr*100)+' %';
+}
 function finish(){
   game.state='finished';
   const res={team:game.team,time:game.time,crashes:game.crashes,off:game.offTime,mode:game.mode,track:game.track,date:Date.now()};
   saveBoard(res);
-  let modelHtml='';
+  let modelHtml='', sure=0, testHtml='';
   if(game.mode==='gesta'&&ai.stats&&ai.stats.total){
-    const st=ai.stats, sure=Math.round((1-st.unsure/st.total)*100);
+    const st=ai.stats; sure=Math.round((1-st.unsure/st.total)*100);
     const parts=Object.entries(st.act).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${ACTION_LABEL[k]} ${Math.round(v/st.total*100)} %`).join(' · ');
     modelHtml=`<div class="stat" style="grid-column:1/-1"><b>${sure} %</b><span>času si byl model jistý · ${esc(parts||'–')}</span></div>`;
   }
-  showOverlay(`<div class="card"><h2>Cíl!</h2>
-    <p>${esc(game.team)} · ${game.mode==='gesta'?'ovládání gesty':'ovládání klávesnicí'} · ${game.track==='hard'?'těžší trať':'lehká trať'}</p>
+  if(game.test){
+    const info=addRun({m:ai.id,type:ai.type,labels:ai.labels.slice(),time:+game.time.toFixed(1),sure,crashes:game.crashes,off:+game.offTime.toFixed(1),autoGas:ai.autoGas,ts:Date.now()});
+    testHtml=`<p style="color:var(--green)">Uloženo do protokolu: <b>Model ${info.no}</b>, ${info.n}. testová jízda s tímhle modelem.</p>`;
+    restoreThr();
+  }
+  showOverlay(`<div class="card"><h2>${game.test?'Cíl testové jízdy!':'Cíl!'}</h2>
+    <p>${esc(game.team)} · ${game.mode==='gesta'?'ovládání gesty':'ovládání klávesnicí'} · ${game.track==='hard'?'těžší trať':'lehká trať'}</p>${testHtml}
     <div class="stats">
       <div class="stat"><b>${fmtTime(game.time)}</b><span>čas</span></div>
       <div class="stat"><b>${game.crashes}</b><span>nárazů</span></div>
@@ -658,20 +754,186 @@ function finish(){
       <div class="stat"><b>${rankOf(res)}.</b><span>místo mezi jízdami ${game.mode==='gesta'?'gesty':'klávesnicí'} na tomhle PC</span></div>
       ${modelHtml}
     </div>
-    <div class="row"><button class="btn go" data-again="${game.mode}">Jet znovu</button><button class="btn" data-close>Zavřít</button></div></div>`);
+    <div class="row">${game.test?'<button class="btn test" data-again="gesta" data-test="1">Další testová jízda</button>':`<button class="btn go" data-again="${game.mode}">Jet znovu</button>`}<button class="btn" data-close>Zavřít</button></div></div>`);
+  game.test=false;
 }
-function abortRace(){if(game.state==='race'||game.state==='countdown'){game.state='idle';showIdle();}}
+function abortRace(){if(game.state==='race'||game.state==='countdown'){game.state='idle';game.test=false;restoreThr();showIdle();}}
 function showIdle(){
   const ready=!!ai.model;
   showOverlay(`<div class="card"><h2>Závody s AI</h2>
     <p>Řiď auto gesty před webkamerou. Model, který jste natrénovali v Teachable Machine, rozhoduje o plynu, brzdě i zatáčení.</p>
-    <p>${ready?'Model je načtený – zkontroluj akce vpravo a dej <b>Start – gesta</b>.':'Nejdřív vpravo nahraj model (krok 1). Mezitím si můžeš trať projet na klávesnici.'}</p>
-    <div class="row">${ready?'<button class="btn go" data-again="gesta">Start – gesta</button>':''}<button class="btn" data-again="klávesnice">Start – klávesnice</button></div></div>`);
+    <p>${ready?'Model je načtený – zkontroluj akce vpravo. Na zkoušku <b>Start – gesta</b>, na známku <b>Testová jízda</b>.':'Nejdřív vpravo nahraj model (krok 1). Mezitím si můžeš trať projet na klávesnici.'}</p>
+    <div class="row">${ready?'<button class="btn go" data-again="gesta">Start – gesta</button><button class="btn test" data-again="gesta" data-test="1">Testová jízda</button>':''}<button class="btn" data-again="klávesnice">Klávesnice</button></div></div>`);
 }
 ov.addEventListener('click',e=>{
-  const a=e.target.closest('[data-again]'); if(a){startRace(a.dataset.again);return;}
+  const a=e.target.closest('[data-again]'); if(a){startRace(a.dataset.again,!!a.dataset.test);if(game.state==='idle'||game.state==='finished') raceMsgToOverlay();return;}
   if(e.target.closest('[data-close]')){game.state='idle';showIdle();}
 });
+function raceMsgToOverlay(){const t=$('#raceMsg').textContent;if(!t)return;const c=ov.querySelector('.card');if(c&&!c.querySelector('.ovmsg'))c.insertAdjacentHTML('beforeend','<p class="ovmsg" style="color:var(--red)"></p>');const m=ov.querySelector('.ovmsg');if(m)m.textContent=t;}
+
+/* ============ Protokol testových jízd ============ */
+const PROTO_KEY='zavody-ai-protokol-v1';
+const protoKey=()=>fold($('#team').value.trim())+'|'+fold($('#cls').value.trim());
+function getProtos(){try{return JSON.parse(localStorage.getItem(PROTO_KEY)||'{}');}catch(_){return {};}}
+function setProtos(p){try{localStorage.setItem(PROTO_KEY,JSON.stringify(p));}catch(_){}}
+function curProto(){const p=getProtos()[protoKey()];return p&&Array.isArray(p.runs)?p:{team:$('#team').value.trim(),cls:$('#cls').value.trim(),runs:[]};}
+function addRun(run){
+  const all=getProtos(), k=protoKey();
+  const p=all[k]&&Array.isArray(all[k].runs)?all[k]:{runs:[]};
+  p.team=$('#team').value.trim(); p.cls=$('#cls').value.trim(); p.members=$('#members').value.trim(); p.runs.push(run); all[k]=p; setProtos(all);
+  const models=summarize(p.runs), m=models.find(x=>x.m===run.m);
+  renderProto();
+  return {no:m.no,n:m.runs.length};
+}
+/* seskupí jízdy podle modelu (v pořadí, jak se modely poprvé objevily); nejlepší = nejvyšší jistota, pak čas */
+function summarize(runs){
+  const out=[];
+  for(const r of runs){
+    let m=out.find(x=>x.m===r.m);
+    if(!m){m={m:r.m,no:out.length+1,type:r.type,labels:r.labels,runs:[]};out.push(m);}
+    m.runs.push(r);
+  }
+  for(const m of out) m.best=m.runs.slice().sort((a,b)=>b.sure-a.sure||a.time-b.time)[0];
+  return out;
+}
+function codeOf(team,cls,runs,members){
+  const s='zavody-ai|'+fold(team)+'|'+fold(cls)+'|'+fold(members||'').replace(/\s+/g,' ')+'|'+runs.map(r=>[r.m,r.time,r.sure,r.crashes,r.off,r.autoGas?1:0,r.ts].join(',')).join(';');
+  const a=fnv(s,11).toString(36).toUpperCase().padStart(7,'0'), b=fnv(s,29).toString(36).toUpperCase().padStart(7,'0');
+  return a.slice(-4)+'-'+b.slice(-4);
+}
+const fmtSec=s=>String(s.toFixed(1)).replace('.',',')+' s';
+const typeName=t=>t==='pose'?'pózový':'obrazový';
+function protoTable(models){
+  return `<table><thead><tr><th>Model</th><th>Jízd</th><th>Jistota</th><th>Čas</th><th>Nárazy</th></tr></thead><tbody>${models.map(m=>`
+    <tr><td>Model ${m.no}</td><td>${m.runs.length}</td><td class="best">${m.best.sure} %</td><td>${fmtTime(m.best.time)}</td><td>${m.best.crashes}</td></tr>
+    <tr class="sub"><td colspan="5">${typeName(m.type)} · ${esc(m.labels.join(', '))} · mimo silnici ${fmtSec(m.best.off)}${m.best.autoGas?' · automatický plyn':''}</td></tr>`).join('')}</tbody></table>`;
+}
+function gainHtml(models){
+  if(models.length<2) return '';
+  const a=models[0].best.sure, b=models[models.length-1].best.sure, d=b-a;
+  return `<div class="gain">Jistota modelu: Model 1 ${a} % → Model ${models.length} ${b} % <b>${d>=0?'+':''}${d} bodů</b></div>`;
+}
+function renderProto(){
+  const p=curProto(), team=$('#team').value.trim(), cls=$('#cls').value.trim();
+  if(p.members&&!$('#members').value.trim()) $('#members').value=p.members;
+  const members=$('#members').value.trim();
+  const box=$('#proto');
+  if(!team||!cls){box.innerHTML='<p class="hint">Vyplň v kroku 3 jméno týmu a třídu. Testové jízdy se pak zapisují sem.</p>';return;}
+  if(!p.runs.length){box.innerHTML=`<p class="hint">Tým <b>${esc(team)}</b> (${esc(cls)}) zatím nemá žádnou testovou jízdu. Jeď <b>Testovou jízdu</b> nejdřív se starým modelem, pak s novým – uvidíte, jestli se model zlepšil.</p>`;return;}
+  const models=summarize(p.runs), cur=ai.model?models.find(m=>m.m===ai.id):null;
+  box.innerHTML=`<p class="hint" style="margin:0 0 4px">Tým: <b>${members?esc(members):'<span class="bad">doplň v kroku 3, kdo v týmu makal</span>'}</b></p>${protoTable(models)}${gainHtml(models)}
+    <p class="hint">Hodnotí se nejlepší jízda každého modelu (nejvyšší jistota). ${ai.model?(cur?`Teď máte načtený <b>Model ${cur.no}</b>.`:'Teď máte načtený nový model – po testové jízdě přibude jako další řádek.'):''}</p>
+    <p class="hint" style="margin-top:8px">Kontrolní kód: <span class="code">${codeOf(team,cls,p.runs,members)}</span></p>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn small" id="dlPng">Stáhnout výsledkový list (PNG)</button>
+      <button class="btn small" id="dlHtml"${ai.model&&ai.src?'':' disabled title="Nejdřív nahraj model, který chcete odevzdat."'}>Stáhnout hru s modelem (HTML)</button>
+    </div>
+    <p class="hint">Do HTML se uloží model, který je <b>teď načtený</b>, a celý protokol. Odevzdejte ho s novým modelem.</p>
+    <p style="margin:8px 0 0"><button class="linkbtn" id="clearProto">smazat protokol tohoto týmu</button></p>`;
+}
+$('#proto').addEventListener('click',e=>{
+  if(e.target.id==='dlPng') downloadPng();
+  if(e.target.id==='dlHtml') downloadHtml();
+  if(e.target.id==='clearProto'&&confirm('Opravdu smazat všechny testové jízdy týmu „'+$('#team').value.trim()+'“?')){const all=getProtos();delete all[protoKey()];setProtos(all);renderProto();}
+});
+['input','change'].forEach(t=>{$('#team').addEventListener(t,renderProto);$('#cls').addEventListener(t,renderProto);$('#members').addEventListener(t,renderProto);});
+
+const safeName=s=>fold(s).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'tym';
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+const fmtDate=ts=>{const d=new Date(ts);return d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear();};
+
+/* výsledkový list jako obrázek */
+async function downloadPng(){
+  const p=curProto(), team=$('#team').value.trim(), cls=$('#cls').value.trim(), members=$('#members').value.trim();
+  if(!p.runs.length) return;
+  if(!members){alert('Nejdřív v kroku 3 napište, kdo v týmu makal.');return;}
+  try{await document.fonts.ready;}catch(_){}
+  // jména týmu zalomit do řádků
+  const mc=document.createElement('canvas').getContext('2d');mc.font="500 22px 'IBM Plex Sans',sans-serif";
+  const mLines=[];let line='Členové týmu: ';
+  for(const w of members.split(/\s+/)){const t=line+(line.endsWith(': ')?'':' ')+w;if(mc.measureText(t).width>1100&&!line.endsWith(': ')){mLines.push(line);line=w;}else line=t;}
+  mLines.push(line);
+  const extra=mLines.length*32;
+  const models=summarize(p.runs), rowH=86, Wc=1200, Hc=330+extra+models.length*rowH+(models.length>1?70:0);
+  const c=document.createElement('canvas');c.width=Wc;c.height=Hc;const g=c.getContext('2d');
+  g.fillStyle='#14171C';g.fillRect(0,0,Wc,Hc);
+  g.fillStyle='#FFC93C';g.fillRect(0,0,Wc,8);
+  g.textBaseline='alphabetic';g.textAlign='left';
+  g.fillStyle='#E8ECF1';g.font="700 40px 'Chakra Petch',sans-serif";g.fillText('Závody s AI – protokol testových jízd',48,74);
+  g.fillStyle='#9AA6B4';g.font="500 22px 'IBM Plex Sans',sans-serif";
+  g.fillText('Tým: '+team+'   ·   Třída: '+cls+'   ·   '+fmtDate(Date.now()),48,114);
+  g.fillStyle='#E8ECF1';mLines.forEach((l,i)=>g.fillText(l,48,146+i*32));
+  g.fillStyle='#9AA6B4';g.fillText('Testová jízda: lehká trať, min. jistota modelu 60 %. U každého modelu je jeho nejlepší jízda.',48,146+extra);
+  let y=200+extra;
+  const cols=[48,250,400,560,720,900];
+  g.fillStyle='#9AA6B4';g.font="600 16px 'IBM Plex Sans',sans-serif";
+  ['MODEL','JÍZD','JISTOTA','ČAS','NÁRAZY','MIMO SILNICI'].forEach((t,i)=>g.fillText(t,cols[i],y));
+  g.fillStyle='#343C47';g.fillRect(48,y+12,Wc-96,2);
+  y+=54;
+  for(const m of models){
+    g.fillStyle='#E8ECF1';g.font="700 26px 'Chakra Petch',sans-serif";g.fillText('Model '+m.no,cols[0],y);
+    g.font="600 26px 'IBM Plex Mono',monospace";
+    g.fillText(String(m.runs.length),cols[1],y);
+    g.fillStyle='#FFC93C';g.fillText(m.best.sure+' %',cols[2],y);
+    g.fillStyle='#E8ECF1';g.fillText(fmtTime(m.best.time),cols[3],y);g.fillText(String(m.best.crashes),cols[4],y);g.fillText(fmtSec(m.best.off),cols[5],y);
+    g.fillStyle='#9AA6B4';g.font="400 17px 'IBM Plex Sans',sans-serif";
+    let sub=typeName(m.type)+' model · třídy: '+m.labels.join(', ')+(m.best.autoGas?' · automatický plyn':'');
+    while(g.measureText(sub).width>Wc-110&&sub.length>10) sub=sub.slice(0,-2);
+    g.fillText(sub,cols[0],y+28);
+    g.fillStyle='#343C47';g.fillRect(48,y+44,Wc-96,1);
+    y+=rowH;
+  }
+  if(models.length>1){
+    const a=models[0].best.sure,b=models[models.length-1].best.sure,d=b-a;
+    g.fillStyle=d>=0?'#3DDC84':'#FF5A4E';g.font="700 30px 'Chakra Petch',sans-serif";
+    g.fillText('Jistota modelu: '+a+' % → '+b+' %  ('+(d>=0?'+':'')+d+' bodů)',48,y+14);
+    y+=70;
+  }
+  g.fillStyle='#9AA6B4';g.font="500 20px 'IBM Plex Sans',sans-serif";g.fillText('Kontrolní kód:',48,Hc-40);
+  g.fillStyle='#E8ECF1';g.font="600 26px 'IBM Plex Mono',monospace";g.fillText(codeOf(team,cls,p.runs,members),210,Hc-40);
+  g.fillStyle='#9AA6B4';g.font="400 16px 'IBM Plex Sans',sans-serif";g.textAlign='right';g.fillText('Informatika 9 · Strojové učení',Wc-48,Hc-40);
+  c.toBlob(b=>saveBlob(b,'Zavody_'+safeName(team)+'.png'),'image/png');
+}
+
+/* celá hra + načtený model + protokol v jednom HTML souboru */
+function b64enc(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+function b64dec(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;}
+const EMBED_OPEN='<scr'+'ipt id="tm-embed" type="application/json">', EMBED_CLOSE='</scr'+'ipt>';
+function downloadHtml(){
+  if(!ai.model||!ai.src) return;
+  const p=curProto(), team=$('#team').value.trim(), cls=$('#cls').value.trim(), members=$('#members').value.trim();
+  if(!members){alert('Nejdřív v kroku 3 napište, kdo v týmu makal.');return;}
+  const emb={v:1,team,cls,members,type:ai.type,map:ai.map,autoGas:ai.autoGas,model:ai.src.modelText,meta:ai.src.metaText,wName:ai.src.wName,w:b64enc(ai.src.wBuf),
+    modelId:ai.id,runs:p.runs,code:codeOf(team,cls,p.runs,members),exported:Date.now()};
+  const json=JSON.stringify(emb).replace(/</g,'\\u003c');
+  let src=PAGE_SRC;
+  const i0=src.indexOf(EMBED_OPEN);
+  if(i0>=0){const i1=src.indexOf(EMBED_CLOSE,i0);src=src.slice(0,i0)+src.slice(i1+EMBED_CLOSE.length);}
+  const at=src.indexOf('<body>')+6;
+  src=src.slice(0,at)+'\n'+EMBED_OPEN+json+EMBED_CLOSE+src.slice(at);
+  saveBlob(new Blob([src],{type:'text/html'}),'Zavody_'+safeName(team)+'.html');
+}
+
+/* otevřený odevzdaný soubor: vestavěný model se načte sám */
+let EMB=null;
+try{const el=document.getElementById('tm-embed');if(el) EMB=JSON.parse(el.textContent);}catch(e){console.error(e);}
+async function loadEmbedded(){
+  const okCode=codeOf(EMB.team,EMB.cls,EMB.runs||[],EMB.members)===EMB.code;
+  const models=summarize(EMB.runs||[]), cur=models.find(m=>m.m===EMB.modelId);
+  $('#embedBanner').hidden=false;
+  $('#embedBanner').innerHTML=`<b>Hra týmu ${esc(EMB.team)}</b> (${esc(EMB.cls)}) s vestavěným modelem${cur?` – Model ${cur.no}`:''}, uloženo ${fmtDate(EMB.exported)}. Na hře makali: ${esc(EMB.members||'–')}. Povol kameru a můžeš jet. Jiný model jde pořád nahrát v kroku 1.`;
+  const sum=models.length?models.map(m=>`Model ${m.no}: ${m.best.sure} %`).join(' → '):'žádná testová jízda';
+  $('#frozen').innerHTML=`<div class="frozen"><h4>Odevzdaný soubor · ${fmtDate(EMB.exported)}</h4>
+    <p class="hint" style="margin:0">Tým: ${esc(EMB.members||'–')}<br>Jistota: ${esc(sum)}<br>Kontrolní kód: <span class="code">${esc(EMB.code||'–')}</span> ${okCode?'<span class="ok">✓ sedí s výsledky</span>':'<span class="bad">✗ výsledky v souboru byly změněny</span>'}</p>
+    ${models.length?`<details style="margin-top:6px"><summary>Odevzdaná tabulka</summary>${protoTable(models)}</details>`:''}</div>`;
+  $('#team').value=EMB.team||''; $('#cls').value=EMB.cls||''; $('#members').value=EMB.members||'';
+  const all=getProtos(), k=protoKey();
+  if(!(all[k]&&all[k].runs&&all[k].runs.length)&&EMB.runs&&EMB.runs.length){all[k]={team:EMB.team,cls:EMB.cls,members:EMB.members,runs:EMB.runs};setProtos(all);}
+  renderProto();
+  try{
+    await useModel(EMB.type,{modelText:EMB.model,metaText:EMB.meta,wName:EMB.wName,wBuf:b64dec(EMB.w)},{map:EMB.map,autoGas:EMB.autoGas});
+  }catch(e){console.error(e);setStatus(niceError(e,'file'),'err');}
+}
 
 const BOARD_KEY='zavody-ai-v1';
 function getBoard(){try{return JSON.parse(localStorage.getItem(BOARD_KEY)||'[]');}catch(_){return [];}}
@@ -692,6 +954,7 @@ $('#track').addEventListener('change',()=>{renderBoard();if(game.state==='idle')
 
 /* ============ Ovládání stránky ============ */
 $('#startG').addEventListener('click',()=>startRace('gesta'));
+$('#startT').addEventListener('click',()=>startRace('gesta',true));
 $('#startK').addEventListener('click',()=>startRace('klávesnice'));
 $('#pick').addEventListener('click',()=>$('#file').click());
 $('#file').addEventListener('change',e=>{if(e.target.files.length) onFiles(e.target.files); e.target.value='';});
@@ -714,10 +977,12 @@ document.addEventListener('keyup',e=>{game.keys[e.code]=false;});
 window.addEventListener('blur',()=>{game.keys={};});
 
 /* ============ Start ============ */
-window.__zavody={game,ai,startRace,update};
+window.__zavody={game,ai,startRace,update,handlePreds,finish,codeOf,getProtos};
 buildTrack('easy');
 renderBoard();
+renderProto();
 showIdle();
+if(EMB) loadEmbedded();
 requestAnimationFrame(frame);
 requestAnimationFrame(predictLoop);
 if(!window.tf) setStatus('Nepodařilo se načíst TensorFlow.js – je počítač připojený k internetu?','err');
